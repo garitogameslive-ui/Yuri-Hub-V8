@@ -1,20 +1,10 @@
--- ============================================================================
--- YURI HUB V8 | loader.lua
--- Repo: garitogameslive-ui/Yuri-hub-v8
--- Icon: rbxassetid://81069588413317 | made by giselecorreglian
--- ============================================================================
-
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local LocalPlayer = Players.LocalPlayer
-if not LocalPlayer then
-	Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
-	LocalPlayer = Players.LocalPlayer
-end
-
+local LocalPlayer = Players.LocalPlayer or Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
 local PlayerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 15)
+
 local AUTHOR = "giselecorreglian"
 local ICON_ASSET_ID = "rbxassetid://81069588413317"
 local BASE_URL = "https://raw.githubusercontent.com/garitogameslive-ui/Yuri-hub-v8/main/"
@@ -29,22 +19,12 @@ local function detectDevice()
 end
 
 local function fetchRaw(path)
-	local cb = tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
-	local url = BASE_URL .. path .. "?cb=" .. cb
+	local url = BASE_URL .. path .. "?cb=" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
 	local ok, src = pcall(function() return game:HttpGet(url, true) end)
 	if not ok or type(src) ~= "string" or #src < 10 then
 		ok, src = pcall(function() return game:HttpGet(BASE_URL .. path) end)
 	end
 	return (ok and type(src) == "string") and src or nil
-end
-
-local function compileSource(src, chunkName)
-	local fn, err = loadstring(src, chunkName)
-	if type(fn) ~= "function" then
-		warn("[Yuri Hub V8] Erro ao compilar " .. tostring(chunkName) .. ": " .. tostring(err))
-		return nil
-	end
-	return fn
 end
 
 if PlayerGui then
@@ -97,12 +77,15 @@ end
 
 local hubSrc = fetchRaw("hub.lua")
 if not hubSrc then
-	warn("[Yuri Hub V8] Nao foi possivel baixar hub.lua")
+	warn("[Yuri Hub V8] Falha ao baixar hub.lua")
 	return
 end
 
-local hubFn = compileSource(hubSrc, "@Yuri-hub-v8/hub.lua")
-if not hubFn then return end
+local hubFn, err = loadstring(hubSrc, "@Yuri-hub-v8/hub.lua")
+if type(hubFn) ~= "function" then
+	warn("[Yuri Hub V8] Erro de compilacao: " .. tostring(err))
+	return
+end
 
 hubFn({
 	device = detectDevice(),
