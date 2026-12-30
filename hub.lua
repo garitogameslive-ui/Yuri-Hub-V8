@@ -1,9 +1,7 @@
--- YURI HUB V8 | hub.lua (Rayfield + BR/USA/ES + SpinSpeed/FOV/ESP ligados + Janela Cartoon Fall Part 2048 Invisível + Dar Tchau)
+-- YURI HUB V8 | hub.lua (Rayfield + BR/USA/ES + Emote sem chat + Part 2048 Invisível + Aba Scripts)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = workspace
-local TextChatService = game:GetService("TextChatService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LocalPlayer = Players.LocalPlayer
 if not LocalPlayer then return end
@@ -19,39 +17,39 @@ local I18N = {
 		tab_lang = "Idioma / Setup",
 		tab_games = "200 Jogos",
 		tab_ftap = "FTAP+",
+		tab_scripts = "Scripts",
 		tab_special = "Seus Hubs",
 		part_on = "Part 2048: ATIVADA (Invisível)",
 		part_off = "Part 2048: DESATIVADA",
 		part_toggle = "Ativar / Desativar Part 2048",
 		part_vis = "Alternar Visibilidade (Invisível / Ver)",
-		bye = "Dar Tchau 👋",
-		bye_msg = "tchau! 👋",
+		emote_btn = "Fazer Emote 👋",
 	},
 	USA = {
 		title = "YURI HUB V8  •  made by " .. AUTHOR,
 		tab_lang = "Language / Setup",
 		tab_games = "200 Games",
 		tab_ftap = "FTAP+",
+		tab_scripts = "Scripts",
 		tab_special = "Your Hubs",
 		part_on = "Part 2048: ON (Invisible)",
 		part_off = "Part 2048: OFF",
 		part_toggle = "Toggle Part 2048",
 		part_vis = "Toggle Visibility (Invisible / Show)",
-		bye = "Say Bye 👋",
-		bye_msg = "bye! 👋",
+		emote_btn = "Play Emote 👋",
 	},
 	ES = {
 		title = "YURI HUB V8  •  made by " .. AUTHOR,
 		tab_lang = "Idioma / Config",
 		tab_games = "200 Juegos",
 		tab_ftap = "FTAP+",
+		tab_scripts = "Scripts",
 		tab_special = "Tus Hubs",
 		part_on = "Part 2048: ON (Invisible)",
 		part_off = "Part 2048: OFF",
 		part_toggle = "Activar / Desactivar Part 2048",
 		part_vis = "Alternar Visibilidad (Invisible / Ver)",
-		bye = "Decir Adiós 👋",
-		bye_msg = "adiós! 👋",
+		emote_btn = "Hacer Emote 👋",
 	},
 }
 local function T(k) return (I18N[Lang] and I18N[Lang][k]) or I18N.BR[k] end
@@ -72,7 +70,7 @@ local Config = {
 	ESP = false, ESPTeam = true, ESPTracers = false,
 	Part2048Enabled = false,
 	Part2048Invisible = true,
-	Part2048Mode = "floor", -- "floor" | "cube"
+	Part2048Mode = "floor",
 }
 
 local State = {
@@ -122,17 +120,51 @@ local function syncPart2048()
 	p.Transparency = Config.Part2048Invisible and 1 or 0.35
 end
 
-local function sendChatMessage(msg)
+-- Emote real (sem enviar nada no chat)
+local function playWaveEmote()
+	local hum = getHum()
+	if not hum then return end
+
+	local playedNative = false
 	pcall(function()
-		if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
-			local general = TextChatService:FindFirstChild("TextChannels") and TextChatService.TextChannels:FindFirstChild("RBXGeneral")
-			if general and general.SendAsync then general:SendAsync(msg); return end
-		end
-		local say = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
-		if say and say:FindFirstChild("SayMessageRequest") then
-			say.SayMessageRequest:FireServer(msg, "All")
+		if hum.PlayEmote then
+			playedNative = hum:PlayEmote("wave") == true
 		end
 	end)
+	if playedNative then return end
+
+	local animator = hum:FindFirstChildOfClass("Animator")
+	if not animator then
+		animator = Instance.new("Animator")
+		animator.Parent = hum
+	end
+
+	local anim = Instance.new("Animation")
+	anim.AnimationId = "rbxassetid://507770239" -- Wave padrão R15
+	local okTrack, track = pcall(function() return animator:LoadAnimation(anim) end)
+	if okTrack and track then
+		track.Priority = Enum.AnimationPriority.Action
+		pcall(function() track:Play() end)
+	end
+end
+
+local function loadRemoteScript(label, url)
+	local ok, src = pcall(function() return game:HttpGet(url) end)
+	if not ok or type(src) ~= "string" or #src < 10 then
+		Rayfield:Notify({ Title = "Yuri Hub V8", Content = "Falha ao baixar: " .. label, Duration = 3 })
+		return
+	end
+	local fn, err = loadstring(src)
+	if type(fn) ~= "function" then
+		Rayfield:Notify({ Title = "Yuri Hub V8", Content = "Erro em " .. label .. ": " .. tostring(err), Duration = 3.5 })
+		return
+	end
+	local runOk, runErr = pcall(fn)
+	if not runOk then
+		Rayfield:Notify({ Title = "Yuri Hub V8", Content = "Falha ao rodar " .. label .. ": " .. tostring(runErr), Duration = 3.5 })
+	else
+		Rayfield:Notify({ Title = "Yuri Hub V8", Content = label .. " carregado!", Duration = 2.5 })
+	end
 end
 
 local function clearESP()
@@ -195,7 +227,7 @@ local function updateESP()
 	end
 end
 
--- Janela dedicada do Cartoon Fall
+-- Janela dedicada do Cartoon Fall (sem chat, só emote + Part 2048 invisível)
 local function openCartoonFallWindow()
 	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not playerGui then return end
@@ -275,11 +307,9 @@ local function openCartoonFallWindow()
 		b.Text = Config.Part2048Invisible and "Invisível: ON" or "Invisível: OFF"
 	end)
 
-	makeBtn(160, T("bye"), Color3.fromRGB(239, 68, 68), function()
-		sendChatMessage(T("bye_msg"))
-		Rayfield:Notify({ Title = "Cartoon Fall", Content = T("bye"), Duration = 2.5 })
-		gui:Destroy()
-		State.CartoonWindowGui = nil
+	makeBtn(160, T("emote_btn"), Color3.fromRGB(239, 68, 68), function()
+		playWaveEmote()
+		Rayfield:Notify({ Title = "Cartoon Fall", Content = T("emote_btn"), Duration = 2 })
 	end)
 end
 
@@ -313,12 +343,27 @@ TabSetup:CreateToggle({ Name = "ESP + Team Color", CurrentValue = false, Callbac
 TabSetup:CreateToggle({ Name = "ESP Tracers", CurrentValue = false, Callback = function(v) Config.ESPTracers = v; updateESP() end })
 
 local TabFTAP = Window:CreateTab(T("tab_ftap"), 4483362458)
-TabFTAP:CreateButton({ Name = "Abrir Janela Cartoon Fall (Part 2048 Invisível + Tchau)", Callback = openCartoonFallWindow })
+TabFTAP:CreateButton({ Name = "Abrir Janela Cartoon Fall (Part 2048 Invisível + Emote)", Callback = openCartoonFallWindow })
 TabFTAP:CreateButton({
 	Name = "Ativar / Desativar Part 2048 (Invisível)",
 	Callback = function()
 		Config.Part2048Enabled = not Config.Part2048Enabled
 		syncPart2048()
+	end,
+})
+TabFTAP:CreateButton({ Name = T("emote_btn"), Callback = playWaveEmote })
+
+local TabScripts = Window:CreateTab(T("tab_scripts"), 4483362458)
+TabScripts:CreateButton({
+	Name = "DOORS — Hotel Hub",
+	Callback = function()
+		loadRemoteScript("DOORS (Hotel Hub)", "https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-V8/main/modules/hotel_hub.lua")
+	end,
+})
+TabScripts:CreateButton({
+	Name = "Infinite Yield (ScriptBlox)",
+	Callback = function()
+		loadRemoteScript("Infinite Yield", "https://scriptblox.com/raw/Universal-Script-Infinite-Yield-238263")
 	end,
 })
 
@@ -334,12 +379,7 @@ for _, mod in ipairs(SpecialModules) do
 		Name = "Load: " .. mod.name,
 		Callback = function()
 			if mod.localWin then openCartoonFallWindow(); return end
-			local ok, src = pcall(function() return game:HttpGet(mod.url) end)
-			if ok and type(src) == "string" and #src > 10 then
-				pcall(function() loadstring(src)() end)
-			else
-				Rayfield:Notify({ Title = "Yuri Hub V8", Content = "Módulo ainda não publicado: " .. mod.name, Duration = 3 })
-			end
+			loadRemoteScript(mod.name, mod.url)
 		end,
 	})
 end
@@ -364,6 +404,8 @@ TabGames:CreateButton({
 	Callback = function()
 		if SelectedGame == "Cartoon Fall" then
 			openCartoonFallWindow()
+		elseif SelectedGame == "DOORS" then
+			loadRemoteScript("DOORS (Hotel Hub)", "https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-V8/main/modules/hotel_hub.lua")
 		else
 			Rayfield:Notify({ Title = SelectedGame, Content = "Perfil ativo (" .. Lang .. ")", Duration = 2.5 })
 		end
