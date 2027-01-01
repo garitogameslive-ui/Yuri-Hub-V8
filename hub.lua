@@ -1,4 +1,4 @@
--- YURI HUB V8 | hub.lua (Rayfield + BR/USA/ES em tudo + R6/R15 Emote + Part 2048 Invisível + Aba Scripts)
+-- YURI HUB V8 | hub.lua (Rayfield + BR/USA/ES + 200 Jogos Nomeados + Janela Real ao Clicar + Aba Scripts Completa)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = workspace
@@ -46,19 +46,30 @@ local I18N = {
 		part_vis_off = "Invisível: OFF (Clique p/ Esconder)",
 		doors_btn = "DOORS — Hotel Hub",
 		iy_btn = "Infinite Yield (ScriptBlox)",
+		ai_hub_btn = "Yuri AI Hub (Loader)",
+		fling_scp_btn = "Touch Fling + FE SCP-096 (Juntos)",
+		wsd_btn = "Weird Strict Dad Hub",
+		yarhm_btn = "YARHM",
+		shiftlock_btn = "Shiftlock Script",
+		coquette_btn = "Brookhaven RP — Coquette Hub",
+		v7_btn = "Yuri Hub V7 Reworked",
+		antislap_btn = "Anti-Slap",
+		mm2_btn = "Murder Mystery 2 (Yuri Hub V6)",
+		nds_btn = "NDS Scripter Hub v2",
 		load_prefix = "Carregar: ",
 		select_game = "Selecionar Jogo (200)",
 		open_profile = "Abrir Perfil / Janela",
+		game_win_run = "Executar Script do Jogo",
+		game_win_close = "Fechar",
+		game_win_status = "Pronto para abrir no modo ",
 		rayfield_err = "Falha ao carregar Rayfield.",
 		fetch_err = "Falha ao baixar: ",
 		compile_err = "Erro em ",
 		run_err = "Falha ao rodar ",
 		loaded_ok = " carregado!",
-		mod_missing = "Módulo ainda não publicado: ",
-		profile_active = "Perfil ativo: ",
+		profile_active = "Janela aberta: ",
 		lang_applied = "Idioma aplicado: ",
 		cf_notified = "Emote acionado!",
-		game_prefix = "Jogo #",
 	},
 	USA = {
 		title = "YURI HUB V8  •  made by " .. AUTHOR,
@@ -94,19 +105,30 @@ local I18N = {
 		part_vis_off = "Invisible: OFF (Click to Hide)",
 		doors_btn = "DOORS — Hotel Hub",
 		iy_btn = "Infinite Yield (ScriptBlox)",
+		ai_hub_btn = "Yuri AI Hub (Loader)",
+		fling_scp_btn = "Touch Fling + FE SCP-096 (Together)",
+		wsd_btn = "Weird Strict Dad Hub",
+		yarhm_btn = "YARHM",
+		shiftlock_btn = "Shiftlock Script",
+		coquette_btn = "Brookhaven RP — Coquette Hub",
+		v7_btn = "Yuri Hub V7 Reworked",
+		antislap_btn = "Anti-Slap",
+		mm2_btn = "Murder Mystery 2 (Yuri Hub V6)",
+		nds_btn = "NDS Scripter Hub v2",
 		load_prefix = "Load: ",
 		select_game = "Select Game (200)",
 		open_profile = "Open Profile / Window",
+		game_win_run = "Run Game Script",
+		game_win_close = "Close",
+		game_win_status = "Ready in mode ",
 		rayfield_err = "Failed to load Rayfield.",
 		fetch_err = "Failed to fetch: ",
 		compile_err = "Compile error in ",
 		run_err = "Runtime error in ",
 		loaded_ok = " loaded!",
-		mod_missing = "Module not published yet: ",
-		profile_active = "Active profile: ",
+		profile_active = "Window opened: ",
 		lang_applied = "Language applied: ",
 		cf_notified = "Emote played!",
-		game_prefix = "Game #",
 	},
 	ES = {
 		title = "YURI HUB V8  •  hecho por " .. AUTHOR,
@@ -142,19 +164,30 @@ local I18N = {
 		part_vis_off = "Invisible: OFF (Toca p/ Ocultar)",
 		doors_btn = "DOORS — Hotel Hub",
 		iy_btn = "Infinite Yield (ScriptBlox)",
+		ai_hub_btn = "Yuri AI Hub (Loader)",
+		fling_scp_btn = "Touch Fling + FE SCP-096 (Juntos)",
+		wsd_btn = "Weird Strict Dad Hub",
+		yarhm_btn = "YARHM",
+		shiftlock_btn = "Shiftlock Script",
+		coquette_btn = "Brookhaven RP — Coquette Hub",
+		v7_btn = "Yuri Hub V7 Reworked",
+		antislap_btn = "Anti-Slap",
+		mm2_btn = "Murder Mystery 2 (Yuri Hub V6)",
+		nds_btn = "NDS Scripter Hub v2",
 		load_prefix = "Cargar: ",
 		select_game = "Seleccionar Juego (200)",
 		open_profile = "Abrir Perfil / Ventana",
+		game_win_run = "Ejecutar Script del Juego",
+		game_win_close = "Cerrar",
+		game_win_status = "Listo en modo ",
 		rayfield_err = "Error al cargar Rayfield.",
 		fetch_err = "Error al descargar: ",
 		compile_err = "Error de sintaxis en ",
 		run_err = "Error al ejecutar ",
 		loaded_ok = " cargado!",
-		mod_missing = "Módulo aún no publicado: ",
-		profile_active = "Perfil activo: ",
+		profile_active = "Ventana abierta: ",
 		lang_applied = "Idioma aplicado: ",
 		cf_notified = "¡Emote activado!",
-		game_prefix = "Juego #",
 	},
 }
 local function T(k) return (I18N[Lang] and I18N[Lang][k]) or I18N.BR[k] end
@@ -184,6 +217,7 @@ local State = {
 	Tracers = {},
 	CartoonWindowGui = nil,
 	CartoonRefresh = nil,
+	GameWindowGui = nil,
 	RayfieldWindow = nil,
 	RebuildingUI = false,
 	Destroyed = false,
@@ -198,6 +232,53 @@ local function notify(title, content, dur)
 	pcall(function()
 		Rayfield:Notify({ Title = title, Content = content, Duration = dur or 2.5 })
 	end)
+end
+
+local function cacheBust()
+	return tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
+end
+
+local function fetchAndRun(label, url, useCacheBust)
+	local finalUrl = url
+	if useCacheBust then
+		local sep = string.find(url, "?", 1, true) and "&" or "?"
+		finalUrl = url .. sep .. "cb=" .. cacheBust()
+	end
+	local ok, src = pcall(function() return game:HttpGet(finalUrl, true) end)
+	if not ok or type(src) ~= "string" or #src < 10 then
+		notify("Yuri Hub V8", T("fetch_err") .. label, 3)
+		return false
+	end
+	local fn, err = loadstring(src)
+	if type(fn) ~= "function" then
+		notify("Yuri Hub V8", T("compile_err") .. label .. ": " .. tostring(err), 3.5)
+		return false
+	end
+	local runOk, runErr = pcall(fn)
+	if not runOk then
+		notify("Yuri Hub V8", T("run_err") .. label .. ": " .. tostring(runErr), 3.5)
+		return false
+	end
+	return true
+end
+
+local function loadRemoteScript(label, url, useCacheBust)
+	if fetchAndRun(label, url, useCacheBust) then
+		notify("Yuri Hub V8", label .. T("loaded_ok"), 2.5)
+	end
+end
+
+local function loadBundleScripts(label, list)
+	local okCount = 0
+	for _, item in ipairs(list) do
+		if fetchAndRun(item.label, item.url, item.cb) then
+			okCount += 1
+		end
+		task.wait(0.25)
+	end
+	if okCount > 0 then
+		notify("Yuri Hub V8", label .. " (" .. tostring(okCount) .. "/" .. tostring(#list) .. ")", 3)
+	end
 end
 
 local function destroyPart2048()
@@ -293,25 +374,6 @@ local function playWaveEmote()
 	end
 end
 
-local function loadRemoteScript(label, url)
-	local ok, src = pcall(function() return game:HttpGet(url) end)
-	if not ok or type(src) ~= "string" or #src < 10 then
-		notify("Yuri Hub V8", T("fetch_err") .. label, 3)
-		return
-	end
-	local fn, err = loadstring(src)
-	if type(fn) ~= "function" then
-		notify("Yuri Hub V8", T("compile_err") .. label .. ": " .. tostring(err), 3.5)
-		return
-	end
-	local runOk, runErr = pcall(fn)
-	if not runOk then
-		notify("Yuri Hub V8", T("run_err") .. label .. ": " .. tostring(runErr), 3.5)
-	else
-		notify("Yuri Hub V8", label .. T("loaded_ok"), 2.5)
-	end
-end
-
 local function clearESP()
 	for _, e in pairs(State.ESP) do
 		if e.hl then pcall(function() e.hl:Destroy() end) end
@@ -372,8 +434,92 @@ local function updateESP()
 	end
 end
 
+-- Mapeamento de módulos para jogos específicos
+local GameModules = {
+	["DOORS"] = { label = T("doors_btn"), url = "https://raw.githubusercontent.com/garitogameslive-ui/hotel-hub/refs/heads/main/loader.lua", cb = true },
+	["Murder Mystery 2"] = { label = T("mm2_btn"), url = "https://raw.githubusercontent.com/garitogameslive-ui/murder-mystery-2/main/src/LoadingScreenYuriHubV6.lua", cb = false },
+	["Natural Disaster Survival"] = { label = T("nds_btn"), url = "https://raw.githubusercontent.com/garitogameslive-ui/NDS-Scripter-Hub-v2/main/loader.lua", cb = true },
+	["Brookhaven RP"] = { label = T("coquette_btn"), url = "https://rawscripts.net/raw/Brookhaven-RP-Coquette-Hub-41921", cb = false },
+	["Weird Strict Dad"] = { label = T("wsd_btn"), url = "https://raw.githubusercontent.com/garitogameslive-ui/weird-strict-dad-hub-reworked/main/loader.lua", cb = true },
+}
+
+-- Janela dedicada do jogo selecionado (aparece sempre ao clicar em Abrir Perfil / Janela)
+local function openGameWindow(gameName)
+	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then return end
+	if State.GameWindowGui and State.GameWindowGui.Parent then
+		State.GameWindowGui:Destroy()
+		State.GameWindowGui = nil
+	end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "YuriHubV8_GameWindow"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 260
+	gui.Parent = playerGui
+	State.GameWindowGui = gui
+
+	local win = Instance.new("Frame", gui)
+	win.Size = UDim2.fromOffset(340, 190)
+	win.Position = UDim2.new(0.5, -170, 0.5, -95)
+	win.BackgroundColor3 = Color3.fromRGB(16, 13, 27)
+	win.Active = true; win.Draggable = true
+	Instance.new("UICorner", win).CornerRadius = UDim.new(0, 12)
+	local st = Instance.new("UIStroke", win); st.Color = Color3.fromRGB(168, 85, 247); st.Thickness = 1.6
+
+	local hdr = Instance.new("Frame", win)
+	hdr.Size = UDim2.new(1, 0, 0, 38)
+	hdr.BackgroundColor3 = Color3.fromRGB(26, 21, 42)
+	Instance.new("UICorner", hdr).CornerRadius = UDim.new(0, 12)
+
+	local lblTitle = Instance.new("TextLabel", hdr)
+	lblTitle.Size = UDim2.new(1, -48, 1, 0); lblTitle.Position = UDim2.fromOffset(12, 0)
+	lblTitle.BackgroundTransparency = 1; lblTitle.Text = gameName
+	lblTitle.TextColor3 = Color3.new(1, 1, 1); lblTitle.Font = Enum.Font.GothamBold; lblTitle.TextSize = 13
+	lblTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+	local closeX = Instance.new("TextButton", hdr)
+	closeX.Size = UDim2.fromOffset(26, 26); closeX.Position = UDim2.new(1, -32, 0.5, -13)
+	closeX.BackgroundColor3 = Color3.fromRGB(220, 38, 38); closeX.Text = "X"; closeX.TextColor3 = Color3.new(1, 1, 1); closeX.Font = Enum.Font.GothamBold
+	Instance.new("UICorner", closeX).CornerRadius = UDim.new(0, 6)
+	closeX.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+	local info = Instance.new("TextLabel", win)
+	info.Size = UDim2.new(1, -20, 0, 46); info.Position = UDim2.fromOffset(10, 48)
+	info.BackgroundTransparency = 1; info.TextWrapped = true
+	info.Font = Enum.Font.GothamBold; info.TextSize = 12
+	info.TextColor3 = Color3.fromRGB(192, 132, 252)
+	local mod = GameModules[gameName]
+	info.Text = T("game_win_status") .. Lang .. (mod and (" • " .. mod.label) or " • Universal")
+
+	local runBtn = Instance.new("TextButton", win)
+	runBtn.Size = UDim2.new(1, -20, 0, 36); runBtn.Position = UDim2.fromOffset(10, 102)
+	runBtn.BackgroundColor3 = Color3.fromRGB(147, 51, 234); runBtn.Text = T("game_win_run")
+	runBtn.TextColor3 = Color3.new(1, 1, 1); runBtn.Font = Enum.Font.GothamBold; runBtn.TextSize = 12
+	Instance.new("UICorner", runBtn).CornerRadius = UDim.new(0, 8)
+	runBtn.MouseButton1Click:Connect(function()
+		if gameName == "Cartoon Fall" then
+			openCartoonFallWindow()
+		elseif mod then
+			loadRemoteScript(mod.label, mod.url, mod.cb)
+		else
+			loadRemoteScript(T("iy_btn"), "https://scriptblox.com/raw/Universal-Script-Infinite-Yield-238263", false)
+		end
+	end)
+
+	local closeBtn = Instance.new("TextButton", win)
+	closeBtn.Size = UDim2.new(1, -20, 0, 32); closeBtn.Position = UDim2.fromOffset(10, 146)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(55, 65, 81); closeBtn.Text = T("game_win_close")
+	closeBtn.TextColor3 = Color3.new(1, 1, 1); closeBtn.Font = Enum.Font.GothamBold; closeBtn.TextSize = 12
+	Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8)
+	closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+	notify(gameName, T("profile_active") .. gameName, 2)
+end
+
 -- Janela dedicada do Cartoon Fall (Part 2048 invisível + Emote, traduzida)
-local function openCartoonFallWindow()
+function openCartoonFallWindow()
 	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not playerGui then return end
 	if State.CartoonWindowGui and State.CartoonWindowGui.Parent then
@@ -464,6 +610,57 @@ local function openCartoonFallWindow()
 	State.CartoonRefresh()
 end
 
+-- Catálogo de 200 jogos nomeados
+local NamedGames = {
+	"Cartoon Fall", "Fling Things and People", "Murder Mystery 2", "Piggy", "DOORS",
+	"Natural Disaster Survival", "Tower of Hell", "Brookhaven RP", "Arsenal", "BedWars",
+	"Blox Fruits", "Evade", "3008", "Blade Ball", "Rivals", "Animal Hospital", "Weird Strict Dad",
+	"Adopt Me!", "MeepCity", "Royale High", "Bee Swarm Simulator", "Pet Simulator 99",
+	"Jailbreak", "MeepCity RP", "Phantom Forces", "Da Hood", "Combat Warriors", "Shindo Life",
+	"King Legacy", "Anime Defenders", "Sol's RNG", "Fisch", "Dress to Impress", "Mic Up",
+	"Survive the Killer", "Fleeting Light", "Piggy: Book 2", "Rainbow Friends", "Doors Floor 2",
+	"Pressure", "Grace", "Dead Rails", "99 Nights in the Forest", "Forsaken", "Dandy's World",
+	"Regretevator", "Slap Battles", "Ability Wars", "Legends of Speed", "Ninja Legends",
+	"Muscle Legends", "Strongman Simulator", "Anime Fighters", "Fruit Battlegrounds", "Grand Piece Online",
+	"Project Slayers", "Type Soul", "Blue Lock: Rivals", "Volleyball Legends", "Basketball Legends",
+	"Football Fusion 2", "Goalbound", "Untitled Boxing Game", "Strongest Battlegrounds", "Jujutsu Shenanigans",
+	"Heroes Battlegrounds", "TDS (Tower Defense Simulator)", "Toilet Tower Defense", "Anime Vanguard", "Bizarre Lineage",
+	"A Universal Time", "YBA (Your Bizarre Adventure)", "Funky Friday", "Friday Night Bloxxin", "Theme Park Tycoon 2",
+	"Restaurant Tycoon 2", "Retail Tycoon 2", " Lumber Tycoon 2", "Miner's Haven", "Build A Boat For Treasure",
+	"Plane Crazy", "Work at a Pizza Place", "Welcome to Bloxburg", "Berry Avenue RP", "Livetopia RP",
+	"Emergency Response: Liberty County", "Greenville", "Driving Empire", "Car Crushers 2", "Vehicle Legends",
+	"Midnight Racing Tokyo", "Drift Paradise", "Mount Everest Climbing", "Expedition Antarctica", "Death Ball",
+	"Blade League", "Fencing", "Sword Fight on the Heights", "Kat", "Epic Minigames",
+	"Super Bomb Survival", "Flood Escape 2", "Speed Run 4", "Obby Creator", "Juke's Towers of Hell",
+	"Eternal Towers of Hell", "Plates of Fate", "Ragdoll Engine", "Ragdoll Universe", "Zombie Attack",
+	"Apocalypse Rising 2", "Phantom Forces Test", "Bad Business", "Frontlines", "Recoil",
+	"Counter Blox", "Strucid", "Island Royale", "Murder vs Sheriffs", "Breaking Point",
+	"Flicker", "Epic Minigames Party", "Hide and Seek Extreme", "Prop Hunt", "Freeze Tag",
+	"Color or Die", "Survive the Disaster 2", "Boss Fighting Stages", "World // Zero", "Dungeon Quest",
+	"Deepwoken", "Rogue Lineage", "Arcane Odyssey", "Pilgrammed", "Vesteria",
+	" Loomian Legacy", " Doodle World", " Creatures of Sonaria", " Dragon Adventures", " Horse Life",
+	"Wild Horse Islands", "SharkBite 2", "Survive the Shark", "Sink or Float", "Titanic SOS",
+	"Naval Warfare", "Stormworks RP", "Military Tycoon", "War Tycoon", "Base Battles",
+	"Frontline Warfare", "Trenches", "Centaura", "Dead Ahead", "Entry Point",
+	"Notoriety", "Jailbird", "Prison Life", "Redwood Prison", "Southwest Florida",
+	"Pacifico 2", "Oaklands", "Refinery Caves 2", "Mining Simulator 2", "Bubble Gum Simulator",
+	"Clicker Simulator", "Tapping Legends X", "Pet Catchers", "RNG Odyssey", "Anime Last Stand",
+	"All Star Tower Defense", "Five Nights TD", "Doomspire Brickbattle", "Crossroads Classic", "SFOTH IV",
+	"Natural Disaster Survival Classic", "Survive the Killer Classic", "Murder Mystery X", "Zombie Uprising", "Those Who Remain",
+	"Blackhawk Rescue Mission 5", "SCP: Roleplay", "Site-76", "Area-47", "Innovation Inc Thermal Power Plant",
+	"Pinewood Computer Core", "MeepCity Classic", "Work at a Pizza Place Classic", "Super Golf!", "Golf+",
+	"Bowling Simulator", "Tennis Zero", "Racket Rivals", "Blue Lock Project", "Haikyuu Legends",
+	"Corpse Grinder", "Apeirophobia", "Monkey's Paw", "Jim's Computer", "The Mimic",
+	"Book 1: The Mimic", "FNAF Coop", "Fazbear Tycoon", "Tattletail RP", "Poppy Playtime RP",
+	"Garden of Banban RP", "Hello Neighbor RP", " Granny Multiplayer", "Bear (Alpha)", "Piggy Hunt",
+	"Bake a Cake", "Cart Ride Into Rdite", "Cart Ride Around Nothing", "Toilet Fight", "Skibidi Tower Defense",
+	"SpongeBob Simulator", "Patrick Obby", "Phineas and Ferb RP", "Rick and Morty Arena", "MonsterVerse Kaiju Arena",
+}
+local Catalog200 = {}
+for i = 1, 200 do
+	Catalog200[i] = NamedGames[i] or ("Roblox Experience " .. tostring(i))
+end
+
 local function buildWindow()
 	if State.RayfieldWindow then
 		pcall(function()
@@ -542,23 +739,66 @@ local function buildWindow()
 	local TabScripts = Window:CreateTab(T("tab_scripts"), 4483362458)
 	TabScripts:CreateButton({
 		Name = T("doors_btn"),
-		Callback = function()
-			loadRemoteScript(T("doors_btn"), "https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-V8/main/modules/hotel_hub.lua")
-		end,
+		Callback = function() loadRemoteScript(T("doors_btn"), "https://raw.githubusercontent.com/garitogameslive-ui/hotel-hub/refs/heads/main/loader.lua", true) end,
 	})
 	TabScripts:CreateButton({
 		Name = T("iy_btn"),
+		Callback = function() loadRemoteScript(T("iy_btn"), "https://scriptblox.com/raw/Universal-Script-Infinite-Yield-238263", false) end,
+	})
+	TabScripts:CreateButton({
+		Name = T("ai_hub_btn"),
+		Callback = function() loadRemoteScript(T("ai_hub_btn"), "https://raw.githubusercontent.com/garitogameslive-ui/Yuri_AI_Hub/refs/heads/main/loader.lua", true) end,
+	})
+	TabScripts:CreateButton({
+		Name = T("fling_scp_btn"),
 		Callback = function()
-			loadRemoteScript(T("iy_btn"), "https://scriptblox.com/raw/Universal-Script-Infinite-Yield-238263")
+			loadBundleScripts(T("fling_scp_btn"), {
+				{ label = "Touch Fling", url = "https://rawscripts.net/raw/Universal-Script-Touch-Fling-Script-by-Mirac-74775", cb = false },
+				{ label = "FE SCP-096", url = "https://rawscripts.net/raw/Universal-Script-Fe-SCP-096-32293", cb = false },
+			})
 		end,
+	})
+	TabScripts:CreateButton({
+		Name = T("wsd_btn"),
+		Callback = function() loadRemoteScript(T("wsd_btn"), "https://raw.githubusercontent.com/garitogameslive-ui/weird-strict-dad-hub-reworked/main/loader.lua", true) end,
+	})
+	TabScripts:CreateButton({
+		Name = T("yarhm_btn"),
+		Callback = function() loadRemoteScript(T("yarhm_btn"), "https://rawscripts.net/raw/Universal-Script-YARHM-12403", false) end,
+	})
+	TabScripts:CreateButton({
+		Name = T("shiftlock_btn"),
+		Callback = function() loadRemoteScript(T("shiftlock_btn"), "https://rawscripts.net/raw/Universal-Script-Shiftlock-script-42373", false) end,
+	})
+	TabScripts:CreateButton({
+		Name = T("coquette_btn"),
+		Callback = function() loadRemoteScript(T("coquette_btn"), "https://rawscripts.net/raw/Brookhaven-RP-Coquette-Hub-41921", false) end,
+	})
+	TabScripts:CreateButton({
+		Name = T("v7_btn"),
+		Callback = function() loadRemoteScript(T("v7_btn"), "https://raw.githubusercontent.com/garitogameslive-ui/Yuri-hub-v7-reworked/main/src/%E2%80%8Bcore/loader.lua", false) end,
+	})
+	TabScripts:CreateButton({
+		Name = T("antislap_btn"),
+		Callback = function() loadRemoteScript(T("antislap_btn"), "https://scriptblox.com/raw/Universal-Script-anti-slap-134370", false) end,
+	})
+	TabScripts:CreateButton({
+		Name = T("mm2_btn"),
+		Callback = function() loadRemoteScript(T("mm2_btn"), "https://raw.githubusercontent.com/garitogameslive-ui/murder-mystery-2/main/src/LoadingScreenYuriHubV6.lua", false) end,
+	})
+	TabScripts:CreateButton({
+		Name = T("nds_btn"),
+		Callback = function() loadRemoteScript(T("nds_btn"), "https://raw.githubusercontent.com/garitogameslive-ui/NDS-Scripter-Hub-v2/main/loader.lua", true) end,
 	})
 
 	-- 4. Seus Hubs
 	local TabSpecial = Window:CreateTab(T("tab_special"), 4483362458)
 	local SpecialModules = {
-		{ name = T("doors_btn"), url = "https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-V8/main/modules/hotel_hub.lua" },
-		{ name = "Animal Hospital Hub", url = "https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-V8/main/modules/animal_hospital.lua" },
-		{ name = "Weird Strict Dad Hub", url = "https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-V8/main/modules/weird_strict_dad.lua" },
+		{ name = T("doors_btn"), url = "https://raw.githubusercontent.com/garitogameslive-ui/hotel-hub/refs/heads/main/loader.lua", cb = true },
+		{ name = T("ai_hub_btn"), url = "https://raw.githubusercontent.com/garitogameslive-ui/Yuri_AI_Hub/refs/heads/main/loader.lua", cb = true },
+		{ name = T("wsd_btn"), url = "https://raw.githubusercontent.com/garitogameslive-ui/weird-strict-dad-hub-reworked/main/loader.lua", cb = true },
+		{ name = T("v7_btn"), url = "https://raw.githubusercontent.com/garitogameslive-ui/Yuri-hub-v7-reworked/main/src/%E2%80%8Bcore/loader.lua", cb = false },
+		{ name = T("nds_btn"), url = "https://raw.githubusercontent.com/garitogameslive-ui/NDS-Scripter-Hub-v2/main/loader.lua", cb = true },
 		{ name = T("cf_win_title"), localWin = true },
 	}
 	for _, mod in ipairs(SpecialModules) do
@@ -566,22 +806,13 @@ local function buildWindow()
 			Name = T("load_prefix") .. mod.name,
 			Callback = function()
 				if mod.localWin then openCartoonFallWindow(); return end
-				loadRemoteScript(mod.name, mod.url)
+				loadRemoteScript(mod.name, mod.url, mod.cb)
 			end,
 		})
 	end
 
-	-- 5. 200 Jogos
+	-- 5. 200 Jogos Nomeados
 	local TabGames = Window:CreateTab(T("tab_games"), 4483362458)
-	local Featured = {
-		"Cartoon Fall", "Fling Things and People", "Murder Mystery 2", "Piggy", "DOORS",
-		"Natural Disaster Survival", "Tower of Hell", "Brookhaven RP", "Arsenal", "BedWars",
-		"Blox Fruits", "Evade", "3008", "Blade Ball", "Rivals", "Animal Hospital", "Weird Strict Dad",
-	}
-	local Catalog200 = {}
-	for i = 1, 200 do
-		Catalog200[i] = Featured[i] or string.format("%s%03d", T("game_prefix"), i)
-	end
 	local SelectedGame = State.SelectedGame or Catalog200[1]
 	State.SelectedGame = SelectedGame
 
@@ -597,13 +828,7 @@ local function buildWindow()
 	TabGames:CreateButton({
 		Name = T("open_profile"),
 		Callback = function()
-			if SelectedGame == "Cartoon Fall" then
-				openCartoonFallWindow()
-			elseif SelectedGame == "DOORS" then
-				loadRemoteScript(T("doors_btn"), "https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-V8/main/modules/hotel_hub.lua")
-			else
-				notify(SelectedGame, T("profile_active") .. SelectedGame .. " (" .. Lang .. ")", 2.5)
-			end
+			openGameWindow(SelectedGame)
 		end,
 	})
 end
